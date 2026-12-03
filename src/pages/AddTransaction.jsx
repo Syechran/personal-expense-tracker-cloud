@@ -77,6 +77,8 @@ export default function AddTransaction({ onClose, user }) {
   };
 
   const handleSave = async () => {
+    if (isSaving) return;
+
     const cleanAmount = parseInt(amount.replace(/\D/g, ""), 10) || 0;
 
     if (!selectedCategory || !selectedAccount) {
@@ -207,6 +209,7 @@ export default function AddTransaction({ onClose, user }) {
             onChange={(e) => setDescription(e.target.value)}
             className="tx-input-field desc-text"
             placeholder="..."
+            maxLength={120}
           />
         </div>
 
@@ -294,7 +297,11 @@ export default function AddTransaction({ onClose, user }) {
           >
             {isSaving ? "Menyimpan..." : "Save"}
           </button>
-          <button className="btn-draft" onClick={handleDraft}>
+          <button
+            className="btn-draft"
+            onClick={handleDraft}
+            disabled={isSaving}
+          >
             Draft
           </button>
         </div>

@@ -1,10 +1,33 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>personal-expense-tracker</title>
+    <link rel="apple-touch-icon" href="/pwa-192x192.png" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Keuangan" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Keuangan Pribadi</title>
+    <script>
+      window.__pwaInstallPrompt = null;
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        window.__pwaInstallPrompt = event;
+        window.dispatchEvent(new Event("pwa:install-available"));
+      });
+      window.addEventListener("appinstalled", () => {
+        window.__pwaInstallPrompt = null;
+        try {
+          localStorage.setItem("pwaInstalled", "1");
+          localStorage.removeItem("pwaInstallDismissedUntil");
+        } catch {
+          // localStorage bisa diblokir; abaikan.
+        }
+        window.dispatchEvent(new Event("pwa:installed"));
+      });
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { apiFetch } from "../api";
 
+const RESERVED_ACCOUNT_NAMES = new Set(["total balance", "tanpa rekening"]);
+
 function calculateBalanceData(allTransactions, categories) {
   const freshBalance = {
     "Total Balance": { amount: 0, income: 0, expenses: 0 },
@@ -39,7 +41,7 @@ function calculateBalanceData(allTransactions, categories) {
   return freshBalance;
 }
 
-export default function Home({ user, onOpenProfile }) {
+export default function Home({ user }) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [selectedBalance, setSelectedBalance] = useState("Total Balance");
 
@@ -114,6 +116,11 @@ export default function Home({ user, onOpenProfile }) {
 
     if (!trimmedCategory) {
       setShowAddPrompt(false);
+      return;
+    }
+
+    if (RESERVED_ACCOUNT_NAMES.has(trimmedCategory.toLowerCase())) {
+      alert("Nama rekening tersebut dipakai sistem. Gunakan nama lain.");
       return;
     }
 
@@ -217,6 +224,12 @@ export default function Home({ user, onOpenProfile }) {
     if (!editingTransaction) return;
 
     const cleanAmount = parseInt(editAmount.replace(/\D/g, ""), 10) || 0;
+
+    if (cleanAmount <= 0) {
+      alert("Nominal harus lebih dari 0.");
+      return;
+    }
+
     const finalAmount = editingTransaction.report === "Expenses"
       ? -Math.abs(cleanAmount)
       : Math.abs(cleanAmount);
@@ -308,26 +321,6 @@ export default function Home({ user, onOpenProfile }) {
           <h1>Home</h1>
           <p className="header-user">{user?.name}</p>
         </div>
-        <button
-          className="header-avatar"
-          type="button"
-          onClick={onOpenProfile}
-          aria-label="Buka profile"
-        >
-          {user?.avatar ? (
-            <img src={user.avatar} alt="" />
-          ) : (
-            <span>
-              {(user?.name || "?")
-                .trim()
-                .split(/\s+/)
-                .slice(0, 2)
-                .map((part) => part.charAt(0))
-                .join("")
-                .toUpperCase() || "?"}
-            </span>
-          )}
-        </button>
       </header>
 
 {/* BALANCE CARD */}

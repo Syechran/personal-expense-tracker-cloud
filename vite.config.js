@@ -7,11 +7,16 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'mask-icon.svg'],
+      includeAssets: ['favicon.svg'],
       manifest: {
+        id: '/',
         name: 'Keuangan Pribadi',
         short_name: 'Keuangan',
         description: 'Aplikasi pencatat keuangan pribadi super cepat',
+        start_url: '/',
+        scope: '/',
+        lang: 'id',
+        orientation: 'portrait',
         theme_color: '#000000', // Warna hitam sesuai desainmu
         background_color: '#ffffff',
         display: 'standalone', // Membuatnya tampil full screen seperti aplikasi asli

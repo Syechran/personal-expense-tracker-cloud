@@ -47,7 +47,18 @@ function mapTransaction(row) {
 
 function parseAmount(value) {
   if (typeof value === "number") return value;
-  return Number(String(value ?? "").replace(/[^\d.-]/g, ""));
+
+  const text = String(value ?? "").trim();
+  if (!text) return NaN;
+
+  const normalized = text.replace(/[^\d.,-]/g, "");
+  const isIntegerFormat =
+    /^-?\d{1,3}([.,]\d{3})*$/.test(normalized) ||
+    /^-?\d+$/.test(normalized);
+
+  if (!isIntegerFormat) return NaN;
+
+  return Number(normalized.replace(/[.,]/g, ""));
 }
 
 function normalizeDate(value) {
@@ -215,9 +226,8 @@ router.get("/export", async (req, res) => {
 });
 
 router.post("/", async (req, res) => {
-  const rawAmount = parseAmount(req.body?.amount);
+  const amount = parseAmount(req.body?.amount);
   const report = normalizeReport(req.body?.report);
-  const amount = Math.trunc(rawAmount);
   const title = String(req.body?.title || "").trim() || "Tanpa Keterangan";
   const note = req.body?.note ? String(req.body.note).trim().slice(0, 500) : null;
   const accountId =
@@ -229,10 +239,10 @@ router.post("/", async (req, res) => {
       ? null
       : Number(req.body.categoryId);
 
-  if (!Number.isFinite(amount) || amount <= 0) {
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
     return res.status(400).json({
       status: "Error",
-      message: "Nominal harus berupa angka lebih dari 0.",
+      message: "Nominal harus berupa angka bulat lebih dari 0.",
     });
   }
 
@@ -342,11 +352,11 @@ router.put("/:id", async (req, res) => {
 
   let absoluteAmount = Math.abs(current.amount);
   if (patch.amount !== undefined) {
-    absoluteAmount = Math.trunc(parseAmount(patch.amount));
-    if (!Number.isFinite(absoluteAmount) || absoluteAmount <= 0) {
+    absoluteAmount = parseAmount(patch.amount);
+    if (!Number.isSafeInteger(absoluteAmount) || absoluteAmount <= 0) {
       return res.status(400).json({
         status: "Error",
-        message: "Nominal harus berupa angka lebih dari 0.",
+        message: "Nominal harus berupa angka bulat lebih dari 0.",
       });
     }
   }

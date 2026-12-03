@@ -2,6 +2,38 @@ import { useState, useEffect } from "react";
 import { Banknote, ChevronDown, Utensils, Car, ShoppingBag, Zap, Tv } from "lucide-react";
 import { apiFetch } from "../api";
 
+function niceMax(value) {
+  if (value <= 0) return 1_000;
+
+  const magnitude = 10 ** Math.floor(Math.log10(value));
+  const fraction = value / magnitude;
+
+  if (fraction <= 1) return magnitude;
+  if (fraction <= 2) return 2 * magnitude;
+  if (fraction <= 5) return 5 * magnitude;
+  return 10 * magnitude;
+}
+
+function formatCompactRupiah(value) {
+  if (value >= 1_000_000) {
+    const millions = value / 1_000_000;
+    const formatted = Number.isInteger(millions)
+      ? String(millions)
+      : millions.toFixed(1).replace(".", ",");
+    return `Rp${formatted}jt`;
+  }
+
+  if (value >= 1_000) {
+    const thousands = value / 1_000;
+    const formatted = Number.isInteger(thousands)
+      ? String(thousands)
+      : thousands.toFixed(1).replace(".", ",");
+    return `Rp${formatted}rb`;
+  }
+
+  return `Rp${value}`;
+}
+
 export default function Overview() {
   const [overviewTab, setOverviewTab] = useState("statistics");
   const [statFilter, setStatFilter] = useState("income");
@@ -133,7 +165,8 @@ export default function Overview() {
       if (w.income > maxChartValue) maxChartValue = w.income;
       if (w.expense > maxChartValue) maxChartValue = w.expense;
     });
-    if (maxChartValue === 0) maxChartValue = 1;
+
+    const chartMaxValue = niceMax(maxChartValue);
 
     // C. Filter untuk List di tab "Statistics" (berdasarkan tombol Income/Expenses dan week)
     const statisticsList = currentMonthStatTransactions.filter(trx => {
@@ -246,7 +279,7 @@ export default function Overview() {
               Statistics
             </span>
             <span className={`tab-item ${overviewTab === "calendar" ? "active" : ""}`} onClick={() => setOverviewTab("calendar")}>
-              Calender
+              Calendar
             </span>
           </div>
 
@@ -287,17 +320,25 @@ export default function Overview() {
               {/* Bar Chart Dinamis */}
               <div className="chart-area" style={{ marginBottom: "40px" }}>
                 <div className="y-axis">
-                  <span>Rp3jt</span><span>Rp2jt</span><span>Rp1jt</span><span>Rp500k</span><span>Rp0</span>
+                  {[1, 0.75, 0.5, 0.25, 0].map((ratio) => (
+                    <span key={ratio}>
+                      {formatCompactRupiah(Math.round(chartMaxValue * ratio))}
+                    </span>
+                  ))}
                 </div>
                 <div className="bars-container">
-                  <div className="chart-grid-line line-1jt"></div>
-                  <div className="chart-grid-line line-2jt"></div>
-                  <div className="chart-grid-line line-3jt"></div>
+                  {[25, 50, 75].map((percent) => (
+                    <div
+                      key={percent}
+                      className="chart-grid-line"
+                      style={{ top: `${percent}%` }}
+                    />
+                  ))}
 
                   {/* Looping data mingguan untuk membuat batang grafik yang merespon data */}
                   {weeklyData.map((data) => {
-                    const incPercent = (data.income / maxChartValue) * 100;
-                    const expPercent = (data.expense / maxChartValue) * 100;
+                    const incPercent = (data.income / chartMaxValue) * 100;
+                    const expPercent = (data.expense / chartMaxValue) * 100;
 
                     return (
                       <div
@@ -405,7 +446,7 @@ export default function Overview() {
               {/* Scrollable frame untuk summary + list transaksi kalender */}
               <div style={{ display: "flex", flexDirection: "column", flex: 1, overflow: "hidden", minHeight: 0 }}>
                 <div className="calendar-daily-summary">
-                  <h4>Date: {selectedDate}</h4>
+                  <h4>Date: {selectedDate ?? "-"}</h4>
                   <span className={dailyTotal > 0 ? "amount-positive" : "daily-total-expense"}>
                     {dailyTotal > 0 ? "+" : ""}Rp{Math.abs(dailyTotal).toLocaleString("id-ID")}
                   </span>

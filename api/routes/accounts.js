@@ -3,6 +3,7 @@ import { pool } from "../db.js";
 
 const router = Router();
 const ALLOWED_TYPES = new Set(["bank", "cash", "ewallet", "other"]);
+const RESERVED_NAMES = new Set(["total balance", "tanpa rekening"]);
 
 router.get("/", async (req, res) => {
   const result = await pool.query(
@@ -28,6 +29,13 @@ router.post("/", async (req, res) => {
     return res.status(400).json({
       status: "Error",
       message: "Tipe rekening tidak valid.",
+    });
+  }
+
+  if (RESERVED_NAMES.has(name.toLowerCase())) {
+    return res.status(400).json({
+      status: "Error",
+      message: "Nama rekening tersebut dipakai sistem. Gunakan nama lain.",
     });
   }
 

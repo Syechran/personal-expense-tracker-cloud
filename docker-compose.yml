@@ -3,15 +3,15 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: expense
-      POSTGRES_PASSWORD: expense
-      POSTGRES_DB: expense
+      POSTGRES_USER: ${POSTGRES_USER:-expense}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-expense}
+      POSTGRES_DB: ${POSTGRES_DB:-expense}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U expense -d expense"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-expense} -d ${POSTGRES_DB:-expense}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -23,13 +23,20 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgres://expense:expense@db:5432/expense
+      DATABASE_URL: postgres://${POSTGRES_USER:-expense}:${POSTGRES_PASSWORD:-expense}@db:5432/${POSTGRES_DB:-expense}
       SESSION_SECRET: ${SESSION_SECRET:-local-development-secret-please-change-32}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      AI_ENABLED: ${AI_ENABLED:-false}
+      AI_PROVIDER: ${AI_PROVIDER:-gemini}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-20}
+      AI_MAX_OUTPUT_TOKENS: ${AI_MAX_OUTPUT_TOKENS:-700}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-45000}
       NODE_ENV: production
       PORT: 8080
     ports:
-      - "${APP_PORT:-8080}:8080"
+      - "${APP_HOST:-127.0.0.1}:${APP_PORT:-8080}:8080"
 
 volumes:
   pgdata:

@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Camera,
   ChevronLeft,
   ChevronRight,
+  Download,
   FileSpreadsheet,
   LogOut,
   Pencil,
@@ -12,6 +13,19 @@ import { apiFetch } from "../api";
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_SOURCE_BYTES = 5 * 1024 * 1024;
 const MAX_AVATAR_BYTES = 512 * 1024;
+
+function isPwaInstalled() {
+  try {
+    if (localStorage.getItem("pwaInstalled") === "1") return true;
+  } catch {
+    // abaikan
+  }
+
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true
+  );
+}
 
 function loadImage(source) {
   return new Promise((resolve, reject) => {
@@ -65,6 +79,7 @@ async function makeAvatarDataUrl(file) {
 
 export default function Profile({ user, onUserUpdate, onLogout, onBack }) {
   const fileInputRef = useRef(null);
+  const [isAppInstalled, setIsAppInstalled] = useState(isPwaInstalled);
   const [isEditingName, setIsEditingName] = useState(false);
   const [nameInput, setNameInput] = useState(user?.name || "");
   const [isExportOpen, setIsExportOpen] = useState(false);
@@ -84,6 +99,18 @@ export default function Profile({ user, onUserUpdate, onLogout, onBack }) {
       .map((part) => part.charAt(0))
       .join("")
       .toUpperCase() || "?";
+
+  useEffect(() => {
+    const updateInstalled = () => setIsAppInstalled(isPwaInstalled());
+
+    window.addEventListener("appinstalled", updateInstalled);
+    window.addEventListener("pwa:installed", updateInstalled);
+
+    return () => {
+      window.removeEventListener("appinstalled", updateInstalled);
+      window.removeEventListener("pwa:installed", updateInstalled);
+    };
+  }, []);
 
   const openNameEditor = () => {
     setNameInput(user?.name || "");
@@ -286,6 +313,19 @@ export default function Profile({ user, onUserUpdate, onLogout, onBack }) {
         >
           <FileSpreadsheet size={18} />
           <span className="profile-row-label">Export ke Excel</span>
+          <ChevronRight size={18} className="profile-chevron" />
+        </button>
+
+        <button
+          className="profile-row"
+          type="button"
+          onClick={() => window.dispatchEvent(new Event("pwa:show-install"))}
+          disabled={isAppInstalled}
+        >
+          <Download size={18} />
+          <span className="profile-row-label">
+            {isAppInstalled ? "Aplikasi sudah terpasang" : "Install Aplikasi"}
+          </span>
           <ChevronRight size={18} className="profile-chevron" />
         </button>
 

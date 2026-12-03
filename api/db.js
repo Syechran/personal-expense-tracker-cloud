@@ -21,6 +21,10 @@ export const pool = new Pool({
   idleTimeoutMillis: 30_000,
 });
 
+pool.on("error", (error) => {
+  console.error("[db] Kesalahan tak terduga pada pool PostgreSQL:", error);
+});
+
 export async function ensureSchema() {
   const schema = readFileSync(new URL("./schema.sql", import.meta.url), "utf8");
   await pool.query(schema);

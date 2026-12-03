@@ -1,10 +1,18 @@
 import { useEffect, useState } from "react";
-import { Plus, Home as HomeIcon, BarChart2 } from "lucide-react";
+import {
+  Plus,
+  Home as HomeIcon,
+  BarChart2,
+  Sparkles,
+  UserRound,
+} from "lucide-react";
 import Home from "./pages/Home";
 import Overview from "./pages/Overview";
 import AddTransaction from "./pages/AddTransaction";
 import Auth from "./pages/Auth";
 import Profile from "./pages/Profile";
+import AiChat from "./pages/AiChat";
+import InstallPwa from "./components/InstallPwa";
 import { apiFetch } from "./api";
 import "./App.css";
 
@@ -12,6 +20,7 @@ function App() {
   const [activeScreen, setActiveScreen] = useState("home");
   const [user, setUser] = useState(null);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [aiMessages, setAiMessages] = useState([]);
 
   useEffect(() => {
     let isCancelled = false;
@@ -30,6 +39,7 @@ function App() {
     const handleExpired = () => {
       setUser(null);
       setActiveScreen("home");
+      setAiMessages([]);
     };
 
     window.addEventListener("auth:expired", handleExpired);
@@ -43,18 +53,21 @@ function App() {
   const handleLogout = async () => {
     try {
       await apiFetch("/api/auth/logout", { method: "POST" });
-    } catch {
-      // Sesi lokal tetap dibersihkan meskipun request logout gagal.
+    } catch (error) {
+      alert("Gagal logout: " + error.message);
+      return;
     }
 
     setUser(null);
     setActiveScreen("home");
+    setAiMessages([]);
   };
 
   if (isCheckingAuth) {
     return (
       <div className="app-container">
         <div className="auth-loading">Memuat...</div>
+        <InstallPwa />
       </div>
     );
   }
@@ -63,6 +76,7 @@ function App() {
     return (
       <div className="app-container">
         <Auth onAuth={setUser} />
+        <InstallPwa />
       </div>
     );
   }
@@ -71,13 +85,11 @@ function App() {
     <div className="app-container">
       {/* AREA HALAMAN */}
       <div className="main-content">
-        {activeScreen === "home" && (
-          <Home
-            user={user}
-            onOpenProfile={() => setActiveScreen("profile")}
-          />
-        )}
+        {activeScreen === "home" && <Home user={user} />}
         {activeScreen === "overview" && <Overview />}
+        {activeScreen === "ai" && (
+          <AiChat messages={aiMessages} setMessages={setAiMessages} />
+        )}
         {activeScreen === "profile" && (
           <Profile
             user={user}
@@ -108,19 +120,9 @@ function App() {
                   activeScreen === "home" ? "white" : "transparent",
                 color: activeScreen === "home" ? "black" : "white",
               }}
+              aria-label="Home"
             >
-              <HomeIcon size={28} />
-            </div>
-            <div
-              className="nav-item"
-              onClick={() => setActiveScreen("add")}
-              style={{
-                backgroundColor:
-                  activeScreen === "add" ? "white" : "transparent",
-                color: activeScreen === "add" ? "black" : "white",
-              }}
-            >
-              <Plus size={32} />
+              <HomeIcon size={26} />
             </div>
             <div
               className="nav-item"
@@ -130,12 +132,56 @@ function App() {
                   activeScreen === "overview" ? "white" : "transparent",
                 color: activeScreen === "overview" ? "black" : "white",
               }}
+              aria-label="Overview"
             >
-              <BarChart2 size={28} />
+              <BarChart2 size={26} />
+            </div>
+            <div
+              className="nav-item"
+              onClick={() => setActiveScreen("add")}
+              style={{
+                backgroundColor:
+                  activeScreen === "add" ? "white" : "transparent",
+                color: activeScreen === "add" ? "black" : "white",
+              }}
+              aria-label="Tambah transaksi"
+            >
+              <Plus size={30} />
+            </div>
+            <div
+              className="nav-item"
+              onClick={() => setActiveScreen("ai")}
+              style={{
+                backgroundColor:
+                  activeScreen === "ai" ? "white" : "transparent",
+                color: activeScreen === "ai" ? "black" : "white",
+              }}
+              aria-label="AI Assistant"
+            >
+              <Sparkles size={26} />
+            </div>
+            <div
+              className="nav-item nav-profile"
+              onClick={() => setActiveScreen("profile")}
+              aria-label="Profile"
+            >
+              <span
+                className={`nav-profile-badge ${
+                  activeScreen === "profile" ? "active" : ""
+                }`}
+              >
+                {user.avatar ? (
+                  <img className="nav-avatar" src={user.avatar} alt="" />
+                ) : (
+                  <UserRound size={24} />
+                )}
+              </span>
             </div>
           </div>
         </nav>
       )}
+
+      <InstallPwa />
     </div>
   );
 }

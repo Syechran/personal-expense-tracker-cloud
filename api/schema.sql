@@ -52,3 +52,10 @@ CREATE INDEX IF NOT EXISTS idx_transactions_user_account
 
 CREATE INDEX IF NOT EXISTS idx_transactions_user_category
   ON transactions (user_id, category_id);
+
+CREATE TABLE IF NOT EXISTS ai_usage (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  usage_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  message_count INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (user_id, usage_date)
+);

@@ -10,12 +10,19 @@ import authRoutes from "./routes/auth.js";
 import accountRoutes from "./routes/accounts.js";
 import categoryRoutes from "./routes/categories.js";
 import transactionRoutes from "./routes/transactions.js";
+import aiRoutes from "./routes/ai.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const isProduction = process.env.NODE_ENV === "production";
+const WEAK_SESSION_SECRETS = new Set([
+  "local-development-secret-please-change-32",
+  "development-secret-change-this-immediately",
+  "ganti-dengan-string-acak-minimal-32-karakter",
+]);
 const sessionSecret =
-  process.env.SESSION_SECRET || "development-secret-change-this-immediately";
+  process.env.SESSION_SECRET ||
+  "development-secret-change-this-immediately";
 
 if (
   isProduction &&
@@ -23,6 +30,12 @@ if (
 ) {
   throw new Error(
     "SESSION_SECRET wajib diisi minimal 32 karakter saat NODE_ENV=production."
+  );
+}
+
+if (isProduction && WEAK_SESSION_SECRETS.has(sessionSecret)) {
+  console.warn(
+    "[security] SESSION_SECRET masih memakai nilai contoh/default. Ganti sebelum deploy."
   );
 }
 
@@ -65,6 +78,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/accounts", requireAuth, accountRoutes);
 app.use("/api/categories", requireAuth, categoryRoutes);
 app.use("/api/transactions", requireAuth, transactionRoutes);
+app.use("/api/ai", requireAuth, aiRoutes);
 
 app.use("/api", (req, res) => {
   res.status(404).json({
@@ -103,16 +117,46 @@ app.use((error, req, res, next) => {
   });
 });
 
+let server = null;
+
 async function start() {
   await ensureSchema();
 
   if (!process.env.VERCEL) {
     const port = Number(process.env.PORT || 5000);
-    app.listen(port, () => {
+    server = app.listen(port, () => {
       console.log(`Backend berjalan di http://localhost:${port}`);
     });
   }
 }
+
+function shutdown(signal) {
+  console.log(`Menerima ${signal}, menutup server...`);
+
+  const finish = async () => {
+    try {
+      await pool.end();
+      process.exit(0);
+    } catch (error) {
+      console.error("Gagal menutup pool database:", error);
+      process.exit(1);
+    }
+  };
+
+  if (!server) {
+    finish();
+    return;
+  }
+
+  server.close(finish);
+  setTimeout(() => {
+    console.error("Timeout menutup server, keluar paksa.");
+    process.exit(1);
+  }, 10_000).unref();
+}
+
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
 
 start().catch((error) => {
   console.error("Gagal menjalankan server:", error);
